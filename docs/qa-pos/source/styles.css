@@ -1,0 +1,31 @@
+.nav-tab {
+  border: 1px solid transparent;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.8125rem;
+  color: rgb(28 27 25 / 0.6);
+  background: transparent;
+  cursor: pointer;
+}
+
+.nav-tab:hover { color: #1C1B19; }
+
+.nav-tab.active {
+  border-color: #D9D6CD;
+  background: #ffffff;
+  color: #1C1B19;
+  font-weight: 500;
+}
+
+.qty-input::-webkit-inner-spin-button,
+.qty-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.qty-input { -moz-appearance: textfield; }
+
+@media print {
+  body > *:not(#receipt-modal) { display: none !important; }
+  #receipt-modal { position: static !important; display: block !important; background: #fff !important; }
+  #receipt-modal > div { border: none !important; max-height: none !important; box-shadow: none !important; }
+  #btn-close-receipt, #btn-print-receipt, #btn-done-receipt { display: none !important; }
+}

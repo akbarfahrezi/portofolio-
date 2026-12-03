@@ -1,0 +1,13 @@
+{
+  "name": "pos-e2e-tests",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Tes end-to-end Playwright untuk aplikasi Kasir Sentra.",
+  "scripts": {
+    "test": "playwright test",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

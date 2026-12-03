@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kasir Sentra | Point of Sale</title>
+  <meta name="description" content="Aplikasi kasir single-page dengan katalog produk, keranjang, promo, PPN, dan manajemen stok.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%231F5D4B'/%3E%3Ctext x='32' y='43' font-family='monospace' font-size='26' fill='white' text-anchor='middle'%3EK%3C/text%3E%3C/svg%3E">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ink: '#1C1B19',
+            paper: '#F5F4F0',
+            line: '#D9D6CD',
+            accent: '#1F5D4B',
+            danger: '#B42318',
+            warn: '#9A6700',
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-paper text-ink font-sans antialiased">
+
+  <!-- LOGIN -->
+  <section id="login-view" class="min-h-screen flex items-center justify-center px-5 py-10">
+    <div class="w-full max-w-md">
+      <div class="mb-8">
+        <p class="font-mono text-xs uppercase tracking-[0.18em] text-accent">point of sale</p>
+        <h1 class="mt-2 text-3xl font-semibold tracking-tight">Kasir Sentra</h1>
+        <p class="mt-2 text-sm text-ink/60">Masuk untuk membuka sesi kasir.</p>
+      </div>
+
+      <form id="login-form" class="bg-white border border-line p-6 sm:p-8" novalidate data-testid="login-form">
+        <div class="mb-5">
+          <label for="username" class="block text-sm font-medium mb-2">Username</label>
+          <input id="username" data-testid="input-username" autocomplete="username"
+            class="w-full border border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-accent"
+            placeholder="admin atau kasir">
+          <p id="error-username" data-testid="error-username" class="mt-1.5 text-xs text-danger hidden"></p>
+        </div>
+
+        <div class="mb-6">
+          <label for="password" class="block text-sm font-medium mb-2">Password</label>
+          <input id="password" type="password" data-testid="input-password" autocomplete="current-password"
+            class="w-full border border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-accent"
+            placeholder="Masukkan password">
+          <p id="error-password" data-testid="error-password" class="mt-1.5 text-xs text-danger hidden"></p>
+        </div>
+
+        <p id="login-error" data-testid="login-error" role="alert"
+          class="mb-4 text-sm text-danger border border-danger/30 bg-danger/5 px-3 py-2 hidden"></p>
+
+        <button type="submit" data-testid="btn-login"
+          class="w-full bg-accent text-white py-3 text-sm font-medium hover:bg-accent/90 focus:outline-none focus:ring-2 focus:ring-accent/40">
+          Masuk
+        </button>
+
+        <div class="mt-6 border-t border-line pt-5 text-xs text-ink/60 space-y-1">
+          <p class="font-mono uppercase tracking-wider mb-2">Akun demo</p>
+          <p><span class="font-mono">admin</span> / <span class="font-mono">admin123</span> - semua akses</p>
+          <p><span class="font-mono">kasir</span> / <span class="font-mono">kasir123</span> - kasir dan riwayat hari ini</p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- APP -->
+  <div id="app-view" class="min-h-screen hidden">
+    <header class="border-b border-line bg-white">
+      <div class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-wrap items-center gap-4 justify-between">
+        <div class="flex items-center gap-4">
+          <div>
+            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">point of sale</p>
+            <p class="text-lg font-semibold tracking-tight">Kasir Sentra</p>
+          </div>
+          <span id="role-badge" data-testid="role-badge"
+            class="hidden sm:inline-block border border-line px-2 py-1 font-mono text-[10px] uppercase tracking-wider text-ink/60"></span>
+        </div>
+
+        <nav class="order-3 w-full lg:order-none lg:w-auto" aria-label="Navigasi utama">
+          <ul class="flex flex-wrap gap-1" id="main-nav">
+            <li><button type="button" data-tab="kasir" data-testid="tab-kasir" class="nav-tab">Kasir</button></li>
+            <li><button type="button" data-tab="stok" data-testid="tab-stok" class="nav-tab hidden">Manajemen Stok</button></li>
+            <li><button type="button" data-tab="riwayat" data-testid="tab-riwayat" class="nav-tab">Riwayat Transaksi</button></li>
+            <li><button type="button" data-tab="laporan" data-testid="tab-laporan" class="nav-tab hidden">Laporan</button></li>
+          </ul>
+        </nav>
+
+        <div class="flex items-center gap-2">
+          <span id="user-label" data-testid="user-label" class="text-sm text-ink/70 mr-1"></span>
+          <button type="button" id="btn-reset" data-testid="btn-reset"
+            class="border border-line px-3 py-2 text-xs hover:border-danger hover:text-danger">Reset Data Awal</button>
+          <button type="button" id="btn-logout" data-testid="btn-logout"
+            class="border border-line px-3 py-2 text-xs hover:border-ink">Keluar</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+      <!-- KASIR -->
+      <section id="view-kasir" data-testid="view-kasir">
+        <div class="grid grid-cols-1 lg:grid-cols-[65%_35%] gap-6 items-start">
+          <section class="min-w-0" aria-labelledby="catalog-title">
+            <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-5">
+              <div class="flex-1">
+                <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">katalog produk</p>
+                <h2 id="catalog-title" class="text-2xl font-semibold tracking-tight mt-1">Pilih produk</h2>
+              </div>
+              <div class="w-full sm:w-72">
+                <label for="product-search" class="sr-only">Cari produk</label>
+                <input id="product-search" data-testid="input-search" type="search"
+                  placeholder="Cari nama atau SKU..."
+                  class="w-full border border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-accent">
+              </div>
+            </div>
+
+            <div id="category-filters" class="flex flex-wrap gap-2 mb-6" aria-label="Filter kategori"></div>
+
+            <p id="catalog-count" data-testid="catalog-count" class="text-xs text-ink/50 mb-3"></p>
+            <div id="product-grid" data-testid="product-grid"
+              class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+            <p id="catalog-empty" data-testid="catalog-empty"
+              class="hidden border border-dashed border-line px-5 py-10 text-center text-sm text-ink/50">
+              Tidak ada produk yang cocok dengan pencarian.
+            </p>
+          </section>
+
+          <aside class="min-w-0 border border-line bg-white" aria-labelledby="cart-title">
+            <div class="px-5 py-4 border-b border-line flex items-center justify-between">
+              <div>
+                <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">keranjang</p>
+                <h2 id="cart-title" class="text-xl font-semibold tracking-tight mt-1">Pembayaran</h2>
+              </div>
+              <button type="button" id="btn-clear-cart" data-testid="btn-clear-cart"
+                class="text-xs text-ink/50 hover:text-danger">Kosongkan</button>
+            </div>
+
+            <div class="px-5 py-4">
+              <div id="cart-items" data-testid="cart-items" class="space-y-3 max-h-[320px] overflow-y-auto"></div>
+              <p id="cart-empty" data-testid="cart-empty" class="text-sm text-ink/45 py-6 text-center border-b border-line">
+                Belum ada item di keranjang.
+              </p>
+              <p id="cart-error" data-testid="cart-error" role="alert"
+                class="hidden mt-3 text-xs text-danger border border-danger/30 bg-danger/5 px-3 py-2"></p>
+
+              <div class="mt-5 border-t border-line pt-4">
+                <label for="promo-input" class="block text-xs font-medium mb-2">Kode promo</label>
+                <div class="flex gap-2">
+                  <input id="promo-input" data-testid="input-promo" placeholder="HEMAT10 / POTONG5K"
+                    class="flex-1 min-w-0 border border-line px-3 py-2 text-sm outline-none focus:border-accent font-mono uppercase">
+                  <button type="button" id="btn-apply-promo" data-testid="btn-apply-promo"
+                    class="border border-ink px-3 py-2 text-xs hover:bg-ink hover:text-white">Pakai</button>
+                </div>
+                <p id="promo-info" data-testid="promo-info" class="mt-2 text-xs text-accent hidden"></p>
+
+                <label class="flex items-center gap-2 mt-4 text-sm cursor-pointer">
+                  <input id="include-ppn" type="checkbox" data-testid="checkbox-ppn"
+                    class="h-4 w-4 accent-accent">
+                  <span>Include PPN 11%</span>
+                </label>
+              </div>
+
+              <dl class="mt-5 border-t border-line pt-4 space-y-2 text-sm">
+                <div class="flex justify-between"><dt class="text-ink/60">Subtotal</dt><dd data-testid="summary-subtotal" class="font-mono">Rp 0</dd></div>
+                <div class="flex justify-between"><dt class="text-ink/60">Diskon</dt><dd data-testid="summary-discount" class="font-mono">- Rp 0</dd></div>
+                <div class="flex justify-between"><dt class="text-ink/60">PPN 11%</dt><dd data-testid="summary-ppn" class="font-mono">Rp 0</dd></div>
+                <div class="flex justify-between border-t border-line pt-3 text-base font-semibold">
+                  <dt>Total Bayar</dt><dd data-testid="summary-total" class="font-mono">Rp 0</dd>
+                </div>
+              </dl>
+
+              <div class="mt-5 border-t border-line pt-4">
+                <p class="text-xs font-medium mb-2">Metode pembayaran</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="border border-line px-3 py-2.5 flex items-center gap-2 text-sm cursor-pointer has-[:checked]:border-accent">
+                    <input type="radio" name="payment" value="tunai" checked data-testid="radio-tunai" class="accent-accent">
+                    Tunai
+                  </label>
+                  <label class="border border-line px-3 py-2.5 flex items-center gap-2 text-sm cursor-pointer has-[:checked]:border-accent">
+                    <input type="radio" name="payment" value="qris" data-testid="radio-qris" class="accent-accent">
+                    QRIS
+                  </label>
+                </div>
+
+                <div id="cash-section" class="mt-4">
+                  <label for="cash-input" class="block text-xs font-medium mb-2">Uang diterima</label>
+                  <input id="cash-input" data-testid="input-cash" type="number" min="0" step="1000" inputmode="numeric"
+                    placeholder="0" class="w-full border border-line px-3 py-2.5 text-sm outline-none focus:border-accent font-mono">
+                  <div class="grid grid-cols-3 gap-2 mt-2">
+                    <button type="button" data-cash="exact" data-testid="btn-cash-exact" class="border border-line py-2 text-xs hover:border-accent">Uang Pas</button>
+                    <button type="button" data-cash="50000" data-testid="btn-cash-50000" class="border border-line py-2 text-xs hover:border-accent">50.000</button>
+                    <button type="button" data-cash="100000" data-testid="btn-cash-100000" class="border border-line py-2 text-xs hover:border-accent">100.000</button>
+                  </div>
+                  <p id="cash-error" data-testid="cash-error" class="mt-2 text-xs text-danger hidden"></p>
+                </div>
+
+                <dl id="change-section" class="mt-4 flex justify-between text-sm">
+                  <dt class="text-ink/60">Kembalian</dt>
+                  <dd id="change-amount" data-testid="change-amount" class="font-mono">Rp 0</dd>
+                </dl>
+
+                <button type="button" id="btn-checkout" data-testid="btn-checkout" disabled
+                  class="w-full mt-5 bg-accent text-white py-3 text-sm font-medium disabled:bg-line disabled:text-ink/40 disabled:cursor-not-allowed hover:bg-accent/90">
+                  Bayar Sekarang
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- STOK -->
+      <section id="view-stok" data-testid="view-stok" class="hidden">
+        <div class="grid grid-cols-1 xl:grid-cols-[360px_1fr] gap-6 items-start">
+          <form id="product-form" data-testid="product-form" class="bg-white border border-line p-5">
+            <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">manajemen stok</p>
+            <h2 id="form-title" class="text-xl font-semibold tracking-tight mt-1 mb-5">Tambah produk</h2>
+            <input type="hidden" id="edit-sku" data-testid="input-edit-sku">
+            <div class="space-y-4">
+              <div>
+                <label for="new-sku" class="block text-xs font-medium mb-1.5">SKU</label>
+                <input id="new-sku" data-testid="input-new-sku" class="w-full border border-line px-3 py-2 text-sm outline-none focus:border-accent font-mono" placeholder="PRD-009">
+              </div>
+              <div>
+                <label for="new-name" class="block text-xs font-medium mb-1.5">Nama produk</label>
+                <input id="new-name" data-testid="input-new-name" class="w-full border border-line px-3 py-2 text-sm outline-none focus:border-accent">
+              </div>
+              <div>
+                <label for="new-category" class="block text-xs font-medium mb-1.5">Kategori</label>
+                <select id="new-category" data-testid="select-new-category" class="w-full border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent">
+                  <option>Minuman</option><option>Makanan</option><option>Kebutuhan Pokok</option>
+                </select>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="new-price" class="block text-xs font-medium mb-1.5">Harga</label>
+                  <input id="new-price" data-testid="input-new-price" type="number" min="0" class="w-full border border-line px-3 py-2 text-sm outline-none focus:border-accent">
+                </div>
+                <div>
+                  <label for="new-stock" class="block text-xs font-medium mb-1.5">Stok</label>
+                  <input id="new-stock" data-testid="input-new-stock" type="number" min="0" step="1" class="w-full border border-line px-3 py-2 text-sm outline-none focus:border-accent">
+                </div>
+              </div>
+            </div>
+            <p id="product-form-error" data-testid="product-form-error" role="alert" class="hidden mt-4 text-xs text-danger border border-danger/30 bg-danger/5 px-3 py-2"></p>
+            <div class="flex gap-2 mt-5">
+              <button type="submit" data-testid="btn-save-product" class="flex-1 bg-accent text-white py-2.5 text-sm hover:bg-accent/90">Simpan Produk</button>
+              <button type="button" id="btn-cancel-edit" data-testid="btn-cancel-edit" class="border border-line px-3 py-2.5 text-sm hidden">Batal</button>
+            </div>
+          </form>
+
+          <div class="bg-white border border-line">
+            <div class="px-5 py-4 border-b border-line flex items-center justify-between">
+              <h2 class="text-lg font-semibold">Daftar Produk</h2>
+              <span id="stock-count" data-testid="stock-count" class="text-xs text-ink/50"></span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead class="text-left text-xs uppercase tracking-wider text-ink/50 border-b border-line">
+                  <tr><th class="px-5 py-3">SKU</th><th class="px-5 py-3">Produk</th><th class="px-5 py-3">Kategori</th><th class="px-5 py-3 text-right">Harga</th><th class="px-5 py-3 text-right">Stok</th><th class="px-5 py-3"></th></tr>
+                </thead>
+                <tbody id="stock-table" data-testid="stock-table" class="divide-y divide-line"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIWAYAT -->
+      <section id="view-riwayat" data-testid="view-riwayat" class="hidden">
+        <div class="bg-white border border-line">
+          <div class="px-5 py-4 border-b border-line flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+            <div>
+              <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">riwayat</p>
+              <h2 class="text-xl font-semibold tracking-tight mt-1">Transaksi</h2>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <input id="transaction-search" data-testid="input-transaction-search" type="search" placeholder="Cari ID transaksi..."
+                class="border border-line px-3 py-2 text-sm outline-none focus:border-accent w-full sm:w-64">
+              <select id="status-filter" data-testid="select-status-filter" class="border border-line bg-white px-3 py-2 text-sm outline-none focus:border-accent">
+                <option value="semua">Semua status</option>
+                <option value="Sukses">Sukses</option>
+                <option value="Void">Void</option>
+              </select>
+            </div>
+          </div>
+          <p id="riwayat-note" data-testid="riwayat-note" class="px-5 py-3 text-xs text-ink/50 border-b border-line hidden"></p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm">
+              <thead class="text-left text-xs uppercase tracking-wider text-ink/50 border-b border-line">
+                <tr><th class="px-5 py-3">ID Transaksi</th><th class="px-5 py-3">Waktu</th><th class="px-5 py-3">Kasir</th><th class="px-5 py-3">Metode</th><th class="px-5 py-3 text-right">Total</th><th class="px-5 py-3">Status</th><th class="px-5 py-3"></th></tr>
+              </thead>
+              <tbody id="transaction-table" data-testid="transaction-table" class="divide-y divide-line"></tbody>
+            </table>
+          </div>
+          <p id="transaction-empty" data-testid="transaction-empty" class="hidden px-5 py-10 text-center text-sm text-ink/45">Belum ada transaksi.</p>
+        </div>
+      </section>
+
+      <!-- LAPORAN -->
+      <section id="view-laporan" data-testid="view-laporan" class="hidden">
+        <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">laporan</p>
+        <h2 class="text-2xl font-semibold tracking-tight mt-1 mb-6">Ringkasan transaksi</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" id="report-grid" data-testid="report-grid"></div>
+        <div class="mt-6 bg-white border border-line p-5">
+          <h3 class="font-semibold mb-3">Stok mendekati habis</h3>
+          <p id="report-low-stock" data-testid="report-low-stock" class="text-sm text-ink/60"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- STRUK -->
+  <div id="receipt-modal" data-testid="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/40 items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md max-h-[90vh] overflow-y-auto">
+      <div class="px-6 py-4 border-b border-line flex items-center justify-between">
+        <h2 class="text-lg font-semibold">Struk Digital</h2>
+        <button type="button" id="btn-close-receipt" data-testid="btn-close-receipt" class="text-ink/50 hover:text-ink text-xl leading-none" aria-label="Tutup struk">&times;</button>
+      </div>
+      <div id="receipt-content" class="px-6 py-5 text-sm"></div>
+      <div class="px-6 py-4 border-t border-line flex gap-2">
+        <button type="button" id="btn-print-receipt" data-testid="btn-print-receipt" class="flex-1 bg-accent text-white py-2.5 text-sm hover:bg-accent/90">Cetak / Simpan Struk</button>
+        <button type="button" id="btn-done-receipt" data-testid="btn-done-receipt" class="border border-line px-4 py-2.5 text-sm hover:border-ink">Selesai</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" data-testid="toast" role="status" aria-live="polite"
+    class="hidden fixed bottom-5 right-5 z-[60] bg-ink text-white px-4 py-3 text-sm shadow-lg"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
